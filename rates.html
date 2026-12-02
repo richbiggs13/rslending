@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rate Tracker — RS|LENDING</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#D4A574; --gold-dim:#8A6C4A; --green:#81B795; --green-dim:#30503E;
+    --fg:#ffffff; --muted:#929292; --hairline:#373737; --card:#101010;
+    --bg-center:#161616; --bg-edge:#030303; --red:#C47B7B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Poppins',sans-serif; color:var(--fg);
+    background:radial-gradient(ellipse at 50% 35%, var(--bg-center), var(--bg-edge) 90%);
+    min-height:100vh; padding:48px 20px 80px; -webkit-font-smoothing:antialiased;
+  }
+  .frame{max-width:1040px; margin:0 auto; position:relative;}
+  .frame::before,.frame::after,.cm-bl,.cm-br{content:""; position:absolute; width:22px; height:22px; pointer-events:none;}
+  .frame::before{top:-18px; left:-12px; border-top:2px solid #505050; border-left:2px solid #505050;}
+  .frame::after{top:-18px; right:-12px; border-top:2px solid #505050; border-right:2px solid #505050;}
+  .cm-bl{bottom:-18px; left:-12px; border-bottom:2px solid #505050; border-left:2px solid #505050;}
+  .cm-br{bottom:-18px; right:-12px; border-bottom:2px solid #505050; border-right:2px solid #505050;}
+
+  .back{display:inline-block; color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:2px; margin-bottom:26px;}
+  .back:hover{color:var(--gold);}
+  .ticker{display:flex; align-items:center; gap:18px; color:var(--muted);
+    font-weight:500; font-size:13px; letter-spacing:3px; margin-bottom:18px;}
+  .ticker .line{flex:1; height:1px; background:var(--hairline);}
+
+  .head{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px;}
+  h1{font-weight:300; font-size:clamp(32px,5.5vw,54px); letter-spacing:3px; line-height:1.05;}
+  .now{text-align:right;}
+  .now .n-rate{font-size:clamp(40px,6vw,64px); font-weight:300; color:var(--gold); line-height:1;}
+  .now .n-badge{display:inline-block; margin-top:8px; padding:5px 14px; border-radius:999px;
+    font-size:12px; letter-spacing:1.5px; font-weight:500;}
+  .n-badge.up{background:#402525; color:var(--red); border:1px solid #6b3a3a;}
+  .n-badge.dn{background:var(--green-dim); color:var(--green); border:1px solid #3f6b52;}
+  .rule{height:1px; background:var(--gold-dim); margin:22px 0 24px;}
+
+  .controls{display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;}
+  .btn-group{display:flex; gap:6px;}
+  .cbtn{background:#0a0a0a; border:1px solid var(--hairline); color:var(--muted); border-radius:999px;
+    padding:7px 16px; font-family:inherit; font-size:12px; letter-spacing:1.5px; cursor:pointer; transition:all .15s;}
+  .cbtn:hover{border-color:var(--gold-dim); color:var(--fg);}
+  .cbtn.active{border-color:var(--gold); color:var(--gold);}
+
+  .chart-card{background:var(--card); border:1px solid var(--gold-dim); border-radius:22px; padding:20px; position:relative;}
+  canvas{width:100%; display:block;}
+  #tip{position:absolute; display:none; pointer-events:none; background:#1a1a1a; border:1px solid var(--gold-dim);
+    border-radius:12px; padding:12px 15px; font-size:12.5px; line-height:1.7; z-index:5; min-width:210px;
+    box-shadow:0 8px 30px rgba(0,0,0,.6);}
+  #tip .t-date{color:var(--gold); font-weight:500; letter-spacing:1.5px; font-size:11px;}
+  #tip .t-rate{font-size:20px; font-weight:300;}
+  #tip .t-plain{color:var(--muted); font-weight:300;}
+  .legend{display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; font-size:11px; letter-spacing:1px; color:var(--muted);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .sw{width:12px; height:12px; border-radius:3px; display:inline-block;}
+
+  .eyebrow{color:var(--gold); font-weight:500; font-size:13px; letter-spacing:4px; margin:30px 0 14px;}
+  .pay-card{background:var(--card); border:1px solid var(--hairline); border-radius:22px; padding:20px; position:relative;}
+  .pay-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:10px;}
+  .pay-now{font-size:15px; font-weight:300; color:var(--muted);}
+  .pay-now b{color:var(--fg); font-weight:500; font-size:20px;}
+  select{background:#0a0a0a; border:1px solid var(--hairline); border-radius:10px; color:var(--fg);
+    font-family:inherit; font-size:13px; padding:8px 12px;}
+  select:focus{outline:none; border-color:var(--gold);}
+  #typeSel{border-radius:999px; letter-spacing:1.5px; font-size:12px; padding:9px 14px; color:var(--gold); border-color:var(--gold-dim, #8A6C4A); display:none;}
+
+  .explain{margin-top:26px; background:var(--card); border:1px solid var(--hairline); border-radius:16px;
+    padding:18px 22px; color:var(--muted); font-weight:300; font-size:13.5px; line-height:1.75;}
+  .explain b{color:var(--gold); font-weight:500;}
+
+  .footer{text-align:center; margin-top:48px;}
+  .disc{color:#606060; font-size:10px; letter-spacing:1.5px; line-height:1.9; max-width:760px; margin:0 auto;}
+</style>
+</head>
+<body>
+<div class="frame">
+  <span class="cm-bl"></span><span class="cm-br"></span>
+
+  <a class="back" href="/">← RS|LENDING HOME</a>
+  <div class="ticker"><span>RATE TRACKER</span><span class="line"></span><span>30-YEAR FIXED · CONVENTIONAL · NATIONAL AVERAGE</span></div>
+
+  <div class="head">
+    <h1>WHERE RATES<br>ARE HEADED</h1>
+    <div class="now">
+      <div class="n-rate" id="nowRate">—</div>
+      <div class="n-badge dn" id="nowBadge">—</div>
+    </div>
+  </div>
+  <div class="rule"></div>
+
+  <div class="controls">
+    <div class="btn-group" id="ranges">
+      <button class="cbtn" data-r="22">1M</button>
+      <button class="cbtn active" data-r="64">3M</button>
+      <button class="cbtn" data-r="128">6M</button>
+      <button class="cbtn" data-r="9999">1Y</button>
+    </div>
+    <div class="btn-group" id="intervals">
+      <button class="cbtn active" data-i="d">DAILY</button>
+      <button class="cbtn" data-i="w">WEEKLY</button>
+    </div>
+    <select id="typeSel">
+      <option value="conv" selected>CONVENTIONAL</option>
+      <option value="fha">FHA</option>
+      <option value="va">VA</option>
+      <option value="jumbo">JUMBO</option>
+      <option value="usda">USDA</option>
+    </select>
+  </div>
+
+  <div class="chart-card">
+    <canvas id="chart" height="420"></canvas>
+    <div id="tip"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--green);"></span>RATES IMPROVED (FELL)</span>
+      <span><span class="sw" style="background:var(--red);"></span>RATES ROSE</span>
+      <span><span class="sw" style="background:var(--gold); height:3px; border-radius:2px;"></span>10-DAY AVG</span>
+      <span><span class="sw" style="background:#7f9fd4; height:3px; border-radius:2px;"></span>25-DAY AVG</span>
+      <span style="color:#6d6d6d;">DASHED = HIGH / LOW OF VISIBLE PERIOD</span>
+    </div>
+  </div>
+
+  <div class="eyebrow">WHAT IT MEANS FOR A PAYMENT</div>
+  <div class="pay-card">
+    <div class="pay-head">
+      <div class="pay-now" id="payNow">—</div>
+      <select id="loanSel">
+        <option value="400000">$400,000 loan</option>
+        <option value="500000" selected>$500,000 loan</option>
+        <option value="600000">$600,000 loan</option>
+        <option value="750000">$750,000 loan</option>
+      </select>
+    </div>
+    <canvas id="payChart" height="170"></canvas>
+  </div>
+
+  <div class="explain">
+    <b>How to read this:</b> each bar is one day (or week) of the average 30-year fixed rate.
+    <b style="color:var(--green);">Green</b> means rates ended lower than they started — good for buyers.
+    <b style="color:var(--red);">Red</b> means they rose. The gold and blue lines smooth out the noise —
+    when the gold (10-day) line crosses below the blue (25-day), the recent trend is improving.
+    The bottom panel turns the same trend into a real monthly principal &amp; interest payment, so you can see
+    what the market is doing in dollars, not decimals.
+  </div>
+
+  <div class="footer">
+    <img src="assets/RS-Logo-Custom.png" alt="RS Lending — Powered by Movement Mortgage" style="width:250px; max-width:70vw; height:auto; margin-bottom:16px;">
+    <div class="disc">SOURCE: OPTIMAL BLUE MORTGAGE MARKET INDICES (30-YR FIXED CONFORMING, NATIONAL AVERAGE) VIA FRED®.
+    RATES SHOWN ARE MARKET AVERAGES, NOT AN OFFER OF CREDIT OR A QUOTE OF YOUR RATE. PAYMENT FIGURES ARE PRINCIPAL &amp; INTEREST ONLY, FOR ILLUSTRATION.
+    INTEREST RATES AND PRODUCTS ARE SUBJECT TO CHANGE WITHOUT NOTICE. BORROWERS MUST QUALIFY AT CLOSING FOR ALL BENEFITS.<br>
+    RICHARD BIGELOW NMLS #2092481 · STEVEN WRIGHT NMLS #201189 · MOVEMENT MORTGAGE, LLC NMLS #39179 · EQUAL HOUSING OPPORTUNITY</div>
+  </div>
+</div>
+
+<script>
+const RAW = "251201:6.211,251202:6.209,251203:6.17,251204:6.166,251205:6.213,251208:6.238,251209:6.254,251210:6.252,251211:6.182,251212:6.243,251215:6.219,251216:6.205,251217:6.208,251218:6.162,251219:6.174,251222:6.149,251223:6.184,251226:6.145,251229:6.136,251230:6.14,251231:6.159,260102:6.144,260105:6.154,260106:6.163,260107:6.123,260108:6.138,260109:6.037,260112:5.999,260113:6.027,260114:6.02,260115:6.014,260116:6.043,260120:6.097,260121:6.098,260122:6.103,260123:6.088,260126:6.063,260127:6.051,260128:6.064,260129:6.072,260130:6.066,260202:6.092,260203:6.096,260204:6.114,260205:6.098,260206:6.083,260209:6.093,260210:6.038,260211:6.048,260212:6.033,260213:5.976,260217:5.972,260218:6.006,260219:5.997,260220:5.979,260223:5.945,260224:5.942,260225:5.961,260226:5.937,260227:5.901,260302:5.975,260303:6.022,260304:5.993,260305:6.045,260306:6.057,260309:6.083,260310:6.06,260311:6.125,260312:6.19,260313:6.214,260316:6.165,260317:6.155,260318:6.215,260319:6.25,260320:6.356,260323:6.343,260324:6.402,260325:6.356,260326:6.422,260327:6.494,260330:6.403,260331:6.351,260401:6.343,260402:6.344,260403:6.383,260406:6.331,260407:6.356,260408:6.289,260409:6.276,260410:6.267,260413:6.279,260414:6.255,260415:6.247,260416:6.23,260417:6.187,260420:6.218,260421:6.231,260422:6.237,260423:6.277,260424:6.253,260427:6.259,260428:6.292,260429:6.348,260430:6.313,260501:6.313,260504:6.38,260505:6.382,260506:6.339,260507:6.328,260508:6.328,260511:6.351,260512:6.395,260513:6.417,260514:6.381,260515:6.499,260518:6.545,260519:6.631,260520:6.579,260521:6.56,260522:6.507,260526:6.472,260527:6.483,260528:6.449,260529:6.438,260601:6.472,260602:6.428,260603:6.462,260604:6.472,260605:6.512,260608:6.501,260609:6.528,260610:6.526,260611:6.532,260612:6.476,260615:6.448,260616:6.429,260617:6.483,260618:6.454,260622:6.511,260623:6.504,260624:6.449,260625:6.416,260626:6.411,260629:6.419,260630:6.452,260701:6.474,260702:6.463,260706:6.474,260707:6.499,260708:6.569,260709:6.542,260710:6.511,260713:6.586,260714:6.537,260715:6.535,260716:6.564,260717:6.537,260720:6.564,260721:6.603,260722:6.631,260723:6.68,260724:6.647,260727:6.645,260728:6.623,260729:6.672,260730:6.651,260731:6.716,260803:6.711,260804:6.674,260805:6.649,260806:6.692,260807:6.64,260810:6.698,260811:6.701,260812:6.652,260813:6.636,260814:6.647,260817:6.669,260818:6.703,260819:6.676,260820:6.716,260821:6.698,260824:6.684,260825:6.662,260826:6.655,260827:6.678,260828:6.688,260831:6.719,260901:6.749,260902:6.78,260903:6.744,260904:6.766,260908:6.766,260909:6.805,260910:6.88,260911:6.945,260914:6.968,260915:7.014,260916:7.047,260917:7.013,260918:7.038,260921:7.034,260922:7.028,260923:7.142,260924:7.244,260925:7.225,260928:7.31,260929:7.34,260930:7.386,261001:7.368,261002:7.379,261005:7.458,261006:7.451,261007:7.433,261008:7.424,261009:7.388,261013:7.361,261014:7.378,261015:7.294,261016:7.276,261019:7.322,261020:7.326,261021:7.304,261022:7.251,261023:7.229,261026:7.203,261027:7.218,261028:7.22,261029:7.147,261030:7.147,261102:7.13,261103:7.174,261104:7.115,261105:7.089,261106:7.087,261109:7.045,261110:7.164,261112:7.254,261113:7.255,261116:7.263,261117:7.286,261118:7.258,261119:7.287,261120:7.205,261123:7.171,261124:7.141,261125:7.121,261130:7.163,261201:7.238";
+
+const BASE_DAYS = RAW.split(",").map(s=>{
+  const [d,v] = s.split(":");
+  return { date: "20"+d.slice(0,2)+"-"+d.slice(2,4)+"-"+d.slice(4,6), rate: parseFloat(v) };
+});
+
+// Loan types → OBMMI 30-yr FRED series (for the live feed) + sample-data spread vs conforming
+const LOAN_TYPES = {
+  conv:  { label: "CONVENTIONAL", fred: "OBMMIC30YF",     off: 0,     seed: 0 },
+  fha:   { label: "FHA",          fred: "OBMMIFHA30YF",   off: -0.25, seed: 1 },
+  va:    { label: "VA",           fred: "OBMMIVA30YF",    off: -0.48, seed: 2 },
+  jumbo: { label: "JUMBO",        fred: "OBMMIJUMBO30YF", off: 0.12,  seed: 3 },
+  usda:  { label: "USDA",         fred: "OBMMIUSDA30YF",  off: -0.40, seed: 4 },
+};
+function parseRaw(str){
+  return str.split(",").map(s=>{
+    const [d,v] = s.split(":");
+    return { date: "20"+d.slice(0,2)+"-"+d.slice(2,4)+"-"+d.slice(4,6), rate: parseFloat(v) };
+  });
+}
+
+// Live per-type history, loaded from the Netlify function. Until it arrives,
+// only the conventional (embedded) series is available and the dropdown stays hidden.
+let LIVE = null;
+
+function weekKey(ds){ const dt = new Date(ds+"T12:00:00"); const day=(dt.getDay()+6)%7; dt.setDate(dt.getDate()-day); return dt.toISOString().slice(0,10); }
+function ma(arr, n){ return arr.map((_,i)=> i<n-1 ? null : arr.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n ); }
+
+let DAYS, DAILY, WEEKLY, MA10, MA25;
+function buildData(t){
+  DAYS = (LIVE && LIVE[t]) ? parseRaw(LIVE[t]) : BASE_DAYS;
+  // daily candles: open = previous close
+  DAILY = DAYS.map((d,i)=>{
+    const o = i ? DAYS[i-1].rate : d.rate;
+    return { label: d.date, o, c: d.rate, h: Math.max(o,d.rate), l: Math.min(o,d.rate) };
+  });
+  // weekly candles: group by ISO week (Mon-based)
+  WEEKLY = [];
+  let cur = null;
+  DAYS.forEach(d=>{
+    const wk = weekKey(d.date);
+    if (!cur || cur.wk !== wk){
+      if (cur) WEEKLY.push(cur);
+      cur = { wk, label: d.date, o: d.rate, c: d.rate, h: d.rate, l: d.rate };
+    } else {
+      cur.c = d.rate; cur.h = Math.max(cur.h, d.rate); cur.l = Math.min(cur.l, d.rate);
+    }
+  });
+  if (cur) WEEKLY.push(cur);
+  // moving averages on daily closes
+  MA10 = ma(DAYS.map(d=>d.rate),10); MA25 = ma(DAYS.map(d=>d.rate),25);
+}
+buildData("conv");
+
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const GREEN = "#81B795", RED = "#C47B7B", GOLD = "#D4A574", BLUE = "#7f9fd4";
+let range = 64, interval = "d";
+
+const cv = document.getElementById("chart"), tip = document.getElementById("tip");
+const pcv = document.getElementById("payChart");
+function pmt(p, r){ const m=r/100/12, n=360; return p*m*Math.pow(1+m,n)/(Math.pow(1+m,n)-1); }
+const fmt$ = n => "$" + Math.round(n).toLocaleString("en-US");
+const mons = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+function niceDate(ds){ const d = new Date(ds+"T12:00:00"); return mons[d.getMonth()]+" "+d.getDate(); }
+
+let view = { candles: [], x0: 70, y: v=>0, cw: 0, pad: 0 };
+
+function draw(){
+  const dpr = window.devicePixelRatio||1;
+  const W = cv.clientWidth, H = 420;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+
+  const src = interval==="d" ? DAILY : WEEKLY;
+  const n = interval==="d" ? Math.min(range, src.length) : Math.min(Math.ceil(range/5)+1, src.length);
+  const candles = src.slice(-n);
+  const mL = 10, mR = 62, mT = 16, mB = 34;
+  const pw = W - mL - mR;
+  let hi = Math.max(...candles.map(c=>c.h)), lo = Math.min(...candles.map(c=>c.l));
+  const padV = (hi-lo)*0.12 || 0.1; hi += padV; lo -= padV;
+  const y = v => mT + (hi-v)/(hi-lo)*(H-mT-mB);
+  const cw = pw/n;
+  view = { candles, y, cw, mL, W, H, mT, mB, hi, lo, src };
+
+  // grid + y labels
+  ctx.font = "11px Poppins"; ctx.fillStyle = "#7a7a7a"; ctx.textAlign = "left";
+  const steps = 6;
+  for (let i=0;i<=steps;i++){
+    const v = lo + (hi-lo)*i/steps;
+    const yy = y(v);
+    ctx.strokeStyle = "#1e1e1e"; ctx.beginPath(); ctx.moveTo(mL, yy); ctx.lineTo(W-mR, yy); ctx.stroke();
+    ctx.fillText(v.toFixed(2)+"%", W-mR+8, yy+4);
+  }
+  // x labels (~6)
+  ctx.textAlign = "center"; ctx.fillStyle = "#7a7a7a";
+  const step = Math.max(1, Math.floor(n/6));
+  for (let i=0;i<n;i+=step){
+    ctx.fillText(niceDate(candles[i].label), mL + i*cw + cw/2, H-10);
+  }
+
+  // period high/low dashed
+  const vHi = Math.max(...candles.map(c=>c.h)), vLo = Math.min(...candles.map(c=>c.l));
+  ctx.setLineDash([5,5]); ctx.strokeStyle = "#555";
+  [[vHi,"HIGH "+vHi.toFixed(2)+"%"],[vLo,"LOW "+vLo.toFixed(2)+"%"]].forEach(([v,lab])=>{
+    const yy = y(v);
+    ctx.beginPath(); ctx.moveTo(mL, yy); ctx.lineTo(W-mR, yy); ctx.stroke();
+    ctx.fillStyle = "#8a8a8a"; ctx.textAlign = "right"; ctx.font = "10px Poppins";
+    ctx.fillText(lab, W-mR-6, yy-4);
+  });
+  ctx.setLineDash([]);
+
+  // candles
+  candles.forEach((c,i)=>{
+    const x = mL + i*cw + cw/2;
+    const up = c.c <= c.o; // rate fell or flat = green
+    ctx.strokeStyle = ctx.fillStyle = up ? GREEN : RED;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y(c.h)); ctx.lineTo(x, y(c.l)); ctx.stroke();
+    const bw = Math.max(3, cw*0.55);
+    const top = y(Math.max(c.o,c.c)), bot = y(Math.min(c.o,c.c));
+    ctx.fillRect(x-bw/2, top, bw, Math.max(1.5, bot-top));
+  });
+
+  // MAs (daily view only — mapped onto visible daily candles)
+  if (interval==="d"){
+    const offset = DAILY.length - n;
+    [[MA10, GOLD],[MA25, BLUE]].forEach(([m,color])=>{
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+      let started = false;
+      for (let i=0;i<n;i++){
+        const v = m[offset+i]; if (v==null) continue;
+        const x = mL + i*cw + cw/2;
+        if (!started){ ctx.moveTo(x, y(v)); started = true; } else ctx.lineTo(x, y(v));
+      }
+      ctx.stroke();
+    });
+  }
+  drawPay();
+}
+
+function drawPay(){
+  const dpr = window.devicePixelRatio||1;
+  const W = pcv.clientWidth, H = 170;
+  pcv.width = W*dpr; pcv.height = H*dpr;
+  const ctx = pcv.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  const loan = parseFloat(document.getElementById("loanSel").value);
+  const n = Math.min(range, DAYS.length);
+  const days = DAYS.slice(-n);
+  const pays = days.map(d=>pmt(loan, d.rate));
+  const mL = 10, mR = 62, mT = 12, mB = 22;
+  let hi = Math.max(...pays), lo = Math.min(...pays);
+  const pad = (hi-lo)*0.15 || 20; hi += pad; lo -= pad;
+  const y = v => mT + (hi-v)/(hi-lo)*(H-mT-mB);
+  ctx.font = "11px Poppins"; ctx.fillStyle = "#7a7a7a"; ctx.textAlign = "left";
+  for (let i=0;i<=3;i++){
+    const v = lo + (hi-lo)*i/3, yy = y(v);
+    ctx.strokeStyle = "#1e1e1e"; ctx.beginPath(); ctx.moveTo(mL,yy); ctx.lineTo(W-mR,yy); ctx.stroke();
+    ctx.fillText(fmt$(v), W-mR+8, yy+4);
+  }
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.8; ctx.beginPath();
+  pays.forEach((p,i)=>{
+    const x = mL + i*(W-mL-mR)/n + (W-mL-mR)/n/2;
+    i ? ctx.lineTo(x, y(p)) : ctx.moveTo(x, y(p));
+  });
+  ctx.stroke();
+  const cur = pays[pays.length-1], min = Math.min(...pays), max = Math.max(...pays);
+  document.getElementById("payNow").innerHTML =
+    "P&amp;I today: <b>"+fmt$(cur)+"/mo</b> &nbsp;·&nbsp; period best "+fmt$(min)+" · worst "+fmt$(max);
+}
+
+// crosshair + tooltip
+cv.addEventListener("mousemove", e=>{
+  const r = cv.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const i = Math.floor((x - view.mL) / view.cw);
+  if (i<0 || i>=view.candles.length){ tip.style.display="none"; draw(); return; }
+  draw();
+  const c = view.candles[i];
+  const ctx = cv.getContext("2d");
+  const cx = view.mL + i*view.cw + view.cw/2;
+  ctx.setLineDash([4,4]); ctx.strokeStyle = "#666"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx, view.mT); ctx.lineTo(cx, 420-view.mB); ctx.stroke();
+  ctx.setLineDash([]);
+  const chg = (c.c - c.o), bps = Math.round(Math.abs(chg)*100);
+  const dir = chg <= 0 ? "eased" : "rose";
+  const good = chg <= 0;
+  const loan = parseFloat(document.getElementById("loanSel").value);
+  const dPay = pmt(loan,c.c) - pmt(loan,c.o);
+  tip.innerHTML = '<div class="t-date">'+niceDate(c.label)+(interval==="w"?" (WEEK)":"")+'</div>' +
+    '<div class="t-rate">'+c.c.toFixed(3)+'%</div>' +
+    '<div style="color:'+(good?GREEN:RED)+'">'+(good?"▼":"▲")+' '+dir+' '+bps+' bps</div>' +
+    '<div class="t-plain">'+(bps===0?"Flat on the day.":(good?"Payment on your loan −":"Payment on your loan +")+fmt$(Math.abs(dPay)).slice(1)+"/mo vs prior "+(interval==="w"?"week":"day"))+'</div>';
+  tip.style.display = "block";
+  const tw = 230;
+  tip.style.left = Math.min(Math.max(cx - tw/2, 8), cv.clientWidth - tw) + "px";
+  tip.style.top = "30px";
+});
+cv.addEventListener("mouseleave", ()=>{ tip.style.display="none"; draw(); });
+
+// header
+function updateHeader(){
+  const last = DAYS[DAYS.length-1], prev = DAYS[DAYS.length-2];
+  const bps = Math.round(Math.abs(last.rate - prev.rate)*100);
+  document.getElementById("nowRate").textContent = last.rate.toFixed(3)+"%";
+  const b = document.getElementById("nowBadge");
+  const up = last.rate > prev.rate;
+  b.className = "n-badge " + (up?"up":"dn");
+  b.textContent = (up?"▲ +":"▼ −") + bps + " BPS TODAY";
+}
+updateHeader();
+
+document.querySelectorAll("#ranges .cbtn").forEach(btn=>btn.addEventListener("click", ()=>{
+  document.querySelectorAll("#ranges .cbtn").forEach(x=>x.classList.remove("active"));
+  btn.classList.add("active"); range = parseInt(btn.dataset.r); draw();
+}));
+document.querySelectorAll("#intervals .cbtn").forEach(btn=>btn.addEventListener("click", ()=>{
+  document.querySelectorAll("#intervals .cbtn").forEach(x=>x.classList.remove("active"));
+  btn.classList.add("active"); interval = btn.dataset.i; draw();
+}));
+document.getElementById("loanSel").addEventListener("change", draw);
+let curType = "conv";
+document.getElementById("typeSel").addEventListener("change", e=>{
+  curType = e.target.value;
+  buildData(curType);
+  updateHeader();
+  document.querySelector(".ticker span:last-child").textContent =
+    "30-YEAR FIXED · " + LOAN_TYPES[curType].label + " · NATIONAL AVERAGE";
+  draw();
+});
+window.addEventListener("resize", draw);
+draw();
+
+// Load live daily history for all loan types (Optimal Blue via FRED).
+// The dropdown only appears once real data is in hand.
+fetch("/.netlify/functions/ratehistory?t=" + Math.floor(Date.now()/600000))
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (!d || !d.series || !d.series.conv) return;
+    LIVE = d.series;
+    document.getElementById("typeSel").style.display = "inline-block";
+    buildData(curType);
+    updateHeader();
+    draw();
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
